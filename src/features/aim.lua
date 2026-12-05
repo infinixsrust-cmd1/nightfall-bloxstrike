@@ -36,6 +36,7 @@ local aim_target, silent_target
 local hooks_installed = false
 local trigger_timer = 0
 local status_label = nil
+local team_label = nil
 local status_acc = 0
 
 -- target resolution -------------------------------------------
@@ -68,7 +69,7 @@ local function resolve(fov, part_name, wall_check, team_check)
         if player ~= S.lp and character then
             local humanoid = character:FindFirstChildOfClass("Humanoid")
             local part = part_of(character, part_name)
-            local team_ok = not team_check or not player.Team or player.Team ~= S.lp.Team
+            local team_ok = not team_check or not S.same_team(player, S.lp)
 
             if humanoid and part and humanoid.Health > 0 and team_ok then
                 local screen, on_screen = S.camera:WorldToViewportPoint(part.Position)
@@ -274,7 +275,7 @@ function feature.update(dt)
     if cfg.trigger_enabled then
         trigger_timer = trigger_timer + dt * 1000
         local victim = crosshair_hit()
-        local team_ok = victim and (not cfg.trigger_team or not victim.Team or victim.Team ~= S.lp.Team)
+        local team_ok = victim and (not cfg.trigger_team or not S.same_team(victim, S.lp))
         if victim and team_ok and trigger_timer >= cfg.trigger_delay then
             trigger_timer = 0
             task.spawn(click)
@@ -299,6 +300,16 @@ function feature.update(dt)
         else
             status_label.Text = "idle"
             status_label.TextColor3 = T.ink_faint
+        end
+
+        if team_label then
+            local my_team = S.team_of(S.lp)
+            local count = 0
+            for _, player in ipairs(S.Players:GetPlayers()) do
+                if player ~= S.lp and S.same_team(player, S.lp) then count = count + 1 end
+            end
+            team_label.Text = string.format("team %s · %d mates", tostring(my_team or "unknown"), count)
+            team_label.TextColor3 = my_team and T.ink_faint or T.danger
         end
     end
 end
@@ -328,6 +339,7 @@ end
 NF.ui.tab("aim", NF.G.aim, "aim", "aimbot", "camera lock · silent · trigger", function(page)
     status_label = kit.note(page, "idle")
     status_label.TextSize = 11
+    team_label = kit.note(page, "team --")
 
     kit.toggle(page, "enable aimbot", cfg.aim_enabled, function(v)
         cfg.aim_enabled = v

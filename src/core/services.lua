@@ -54,3 +54,48 @@ workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
 end)
 
 NF.S = S
+
+-- team resolution ---------------------------------------------
+-- roblox team objects are rare in round based shooters; most games keep
+-- the side on attributes or leaderstats. read every place it can live.
+local TEAM_KEYS = { "Team", "TeamName", "TeamId", "team", "teamName", "TeamColor", "Side", "Faction" }
+
+local function attribute_team(inst)
+    if not inst then return nil end
+    for _, key in ipairs(TEAM_KEYS) do
+        local ok, value = pcall(function() return inst:GetAttribute(key) end)
+        if ok and value ~= nil then
+            return key .. ":" .. tostring(value)
+        end
+    end
+    return nil
+end
+
+function S.team_of(player)
+    if not player then return nil end
+
+    local team = player.Team
+    if team then return "team:" .. tostring(team.Name) end
+
+    local from_player = attribute_team(player)
+    if from_player then return from_player end
+
+    local stats = player:FindFirstChild("leaderstats")
+    if stats then
+        for _, key in ipairs(TEAM_KEYS) do
+            local value = stats:FindFirstChild(key)
+            if value then return "ls:" .. key .. ":" .. tostring(value.Value) end
+        end
+    end
+
+    local from_char = attribute_team(player.Character)
+    if from_char then return from_char end
+
+    return nil
+end
+
+function S.same_team(a, b)
+    local ta, tb = S.team_of(a), S.team_of(b)
+    if ta and tb then return ta == tb end
+    return false
+end

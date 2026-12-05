@@ -1,6 +1,6 @@
---[[
-    NIGHTFALL · loader
-    target: bloxstrike (place 114234929420007 · universe 7633926880)
+﻿--[[
+    NIGHTFALL В· loader
+    target: bloxstrike (place 114234929420007 В· universe 7633926880)
 
     usage:
         loadstring(game:HttpGet("https://raw.githubusercontent.com/infinixsrust-cmd1/nightfall-bloxstrike/main/src/init.lua"))()
@@ -137,7 +137,7 @@ if BASE:find("__NF_") then
 end
 
 local NF = {
-    version = "1.2.0",
+    version = "1.3.0",
     game = "bloxstrike",
     place = 114234929420007,
     base = BASE,
@@ -183,9 +183,9 @@ if NF.ui.root and not NF.ui.root.Parent then
     NF.ui.root.Parent = host_gui()
 end
 
-boot_panel("ready   menu on Insert · aim on E", Color3.fromRGB(118, 226, 158))
+boot_panel("ready   menu on Insert В· aim on E", Color3.fromRGB(118, 226, 158))
 boot_close(4)
 
 if NF.ui.notify then
-    NF.ui.notify("nightfall " .. NF.version .. " · " .. NF.game, NF.T.sodium)
+    NF.ui.notify("nightfall " .. NF.version .. " В· " .. NF.game, NF.T.sodium)
 end

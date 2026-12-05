@@ -1,4 +1,4 @@
--- nightfall :: window shell, rail, pages, toast
+-- nightfall :: window shell, tab bar, pages, toast
 local NF = getgenv().NF
 local S, T, F, U, D, G = NF.S, NF.T, NF.F, NF.util, NF.D, NF.G
 
@@ -69,7 +69,7 @@ U.new("TextLabel", {
 
 U.new("TextLabel", {
     Size = UDim2.fromOffset(120, 16),
-    Position = UDim2.fromOffset(48, 9),
+    Position = UDim2.fromOffset(48, 8),
     BackgroundTransparency = 1,
     Text = "nightfall",
     TextColor3 = T.ink,
@@ -78,20 +78,13 @@ U.new("TextLabel", {
     TextXAlignment = Enum.TextXAlignment.Left,
 }, header)
 
-U.new("Frame", {
-    Size = UDim2.fromOffset(1, 12),
-    Position = UDim2.fromOffset(50, 27),
-    BackgroundColor3 = T.line,
-    BorderSizePixel = 0,
-}, header)
-
 U.new("TextLabel", {
-    Size = UDim2.fromOffset(180, 14),
-    Position = UDim2.fromOffset(56, 26),
+    Size = UDim2.fromOffset(200, 12),
+    Position = UDim2.fromOffset(48, 24),
     BackgroundTransparency = 1,
-    Text = "bloxstrike · v" .. NF.version,
+    Text = NF.game .. " · v" .. NF.version,
     TextColor3 = T.ink_faint,
-    TextSize = 10,
+    TextSize = 9,
     Font = F.mono,
     TextXAlignment = Enum.TextXAlignment.Left,
 }, header)
@@ -105,7 +98,7 @@ local status_dot = U.new("Frame", {
 U.corner(status_dot, 3)
 
 local status_text = U.new("TextLabel", {
-    Size = UDim2.fromOffset(62, 12),
+    Size = UDim2.fromOffset(52, 12),
     Position = UDim2.new(1, -92, 0, 17),
     BackgroundTransparency = 1,
     Text = "ready",
@@ -120,47 +113,53 @@ local close_btn = U.new("TextButton", {
     Position = UDim2.new(1, -38, 0, 10),
     BackgroundTransparency = 1,
     BorderSizePixel = 0,
-    Text = G.close,
-    TextColor3 = T.ink_faint,
-    TextSize = 12,
-    Font = F.sans,
+    Text = "x",
+    TextColor3 = T.ink_dim,
+    TextSize = 13,
+    Font = F.mono,
     AutoButtonColor = false,
 }, header)
 U.corner(close_btn, 6)
 
--- rail --------------------------------------------------------
-local rail = U.new("Frame", {
-    Size = UDim2.new(0, D.rail_w, 1, -(D.header_h + D.footer_h)),
+-- tab bar -----------------------------------------------------
+-- the vertical icon rail was unreadable on dark scenes, so tabs are now
+-- a plain labelled strip. every tab is a wide text button.
+local TABS_H = 34
+
+local tab_bar = U.new("Frame", {
+    Size = UDim2.new(1, 0, 0, TABS_H),
     Position = UDim2.fromOffset(0, D.header_h),
     BackgroundColor3 = T.void,
-    BackgroundTransparency = 0.35,
+    BackgroundTransparency = 0.5,
     BorderSizePixel = 0,
 }, win)
 
 U.new("Frame", {
-    Size = UDim2.new(0, 1, 1, 0),
-    Position = UDim2.new(1, -1, 0, 0),
+    Size = UDim2.new(1, 0, 0, 1),
+    Position = UDim2.new(0, 0, 1, -1),
     BackgroundColor3 = T.line_soft,
     BorderSizePixel = 0,
-}, rail)
+}, tab_bar)
 
 U.new("UIListLayout", {
-    Padding = UDim.new(0, 4),
+    FillDirection = Enum.FillDirection.Horizontal,
+    Padding = UDim.new(0, 2),
     SortOrder = Enum.SortOrder.LayoutOrder,
-}, rail)
-U.padding(rail, 0, 12, 0, 0)
+    VerticalAlignment = Enum.VerticalAlignment.Center,
+}, tab_bar)
+U.padding(tab_bar, 10, 0, 10, 0)
 
 -- content -----------------------------------------------------
 local content = U.new("Frame", {
-    Size = UDim2.new(1, -D.rail_w, 1, -(D.header_h + D.footer_h)),
-    Position = UDim2.fromOffset(D.rail_w, D.header_h),
+    Size = UDim2.new(1, 0, 1, -(D.header_h + TABS_H + D.footer_h)),
+    Position = UDim2.fromOffset(0, D.header_h + TABS_H),
     BackgroundColor3 = T.panel,
     BorderSizePixel = 0,
 }, win)
 
 local page_title = U.new("TextLabel", {
     Size = UDim2.new(1, -40, 0, 20),
-    Position = UDim2.fromOffset(20, 16),
+    Position = UDim2.fromOffset(20, 14),
     BackgroundTransparency = 1,
     Text = "",
     TextColor3 = T.ink,
@@ -171,7 +170,7 @@ local page_title = U.new("TextLabel", {
 
 local page_sub = U.new("TextLabel", {
     Size = UDim2.new(1, -40, 0, 14),
-    Position = UDim2.fromOffset(20, 36),
+    Position = UDim2.fromOffset(20, 34),
     BackgroundTransparency = 1,
     Text = "",
     TextColor3 = T.ink_faint,
@@ -182,14 +181,14 @@ local page_sub = U.new("TextLabel", {
 
 U.new("Frame", {
     Size = UDim2.new(1, -40, 0, 1),
-    Position = UDim2.fromOffset(20, 58),
+    Position = UDim2.fromOffset(20, 54),
     BackgroundColor3 = T.line_soft,
     BorderSizePixel = 0,
 }, content)
 
 local page_host = U.new("Frame", {
-    Size = UDim2.new(1, 0, 1, -70),
-    Position = UDim2.fromOffset(0, 70),
+    Size = UDim2.new(1, 0, 1, -64),
+    Position = UDim2.fromOffset(0, 64),
     BackgroundTransparency = 1,
     BorderSizePixel = 0,
 }, content)
@@ -238,70 +237,62 @@ local active_id = nil
 function ui.tab(id, glyph, caption, title, subtitle, build)
     page_order = page_order + 1
 
+    local label = string.upper(glyph or "") .. "  " .. caption
+    local width = math.max(58, math.floor(#label * 6.2) + 22)
+
     local holder = U.new("Frame", {
-        Size = UDim2.new(1, 0, 0, 56),
+        Size = UDim2.fromOffset(width, TABS_H - 8),
+        BackgroundColor3 = T.raised,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         LayoutOrder = page_order,
-    }, rail)
+    }, tab_bar)
+    U.corner(holder, 5)
 
-    local accent = U.new("Frame", {
-        Size = UDim2.new(0, 2, 0, 26),
-        Position = UDim2.new(0, 0, 0, 15),
+    local text = U.new("TextLabel", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Text = label,
+        TextColor3 = T.ink_dim,
+        TextSize = 10,
+        Font = F.mono,
+    }, holder)
+
+    local underline = U.new("Frame", {
+        Size = UDim2.new(1, -16, 0, 1),
+        Position = UDim2.new(0, 8, 1, -3),
         BackgroundColor3 = T.sodium,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-    }, holder)
-    U.corner(accent, 1)
-
-    local icon = U.new("TextLabel", {
-        Size = UDim2.new(1, 0, 0, 16),
-        Position = UDim2.fromOffset(0, 11),
-        BackgroundTransparency = 1,
-        Text = string.upper(glyph),
-        TextColor3 = T.ink_dim,
-        TextSize = 12,
-        Font = F.mono,
-    }, holder)
-
-    local cap = U.new("TextLabel", {
-        Size = UDim2.new(1, 0, 0, 12),
-        Position = UDim2.new(0, 0, 0, 30),
-        BackgroundTransparency = 1,
-        Text = caption,
-        TextColor3 = T.ink_faint,
-        TextSize = 8,
-        Font = F.mono,
     }, holder)
 
     local hit = U.new("TextButton", {
         Size = UDim2.fromScale(1, 1),
         BackgroundTransparency = 1,
         Text = "",
+        AutoButtonColor = false,
     }, holder)
 
     local page = {
         id = id, title = title, sub = subtitle, build = build,
-        holder = holder, accent = accent, icon = icon, cap = cap,
+        holder = holder, text = text, underline = underline,
     }
     pages[id] = page
 
     hit.MouseEnter:Connect(function()
         if active_id ~= id then
             U.tween(holder, 0.12, { BackgroundTransparency = 0.9 })
-            U.tween(icon, 0.12, { TextColor3 = T.ink_dim })
+            U.tween(text, 0.12, { TextColor3 = T.ink })
         end
     end)
     hit.MouseLeave:Connect(function()
         if active_id ~= id then
             U.tween(holder, 0.12, { BackgroundTransparency = 1 })
-            U.tween(icon, 0.12, { TextColor3 = T.ink_faint })
+            U.tween(text, 0.12, { TextColor3 = T.ink_dim })
         end
     end)
     hit.MouseButton1Click:Connect(function()
-        if active_id ~= id then
-            ui.activate(id)
-        end
+        ui.activate(id)
     end)
 
     return page
@@ -337,10 +328,9 @@ function ui.activate(id)
     for other_id, other in pairs(pages) do
         local on = other_id == id
         if other.scroller then other.scroller.Visible = on end
-        U.tween(other.holder, 0.12, { BackgroundTransparency = on and 0.88 or 1 })
-        U.tween(other.accent, 0.12, { BackgroundTransparency = on and 0 or 1 })
-        U.tween(other.icon, 0.12, { TextColor3 = on and T.sodium or T.ink_faint })
-        U.tween(other.cap, 0.12, { TextColor3 = on and T.ink_dim or T.ink_faint })
+        U.tween(other.holder, 0.12, { BackgroundTransparency = on and 0.86 or 1 })
+        U.tween(other.text, 0.12, { TextColor3 = on and T.sodium or T.ink_dim })
+        U.tween(other.underline, 0.12, { BackgroundTransparency = on and 0 or 1 })
     end
 end
 
@@ -389,7 +379,7 @@ close_btn.MouseEnter:Connect(function()
     U.tween(close_btn, 0.12, { BackgroundColor3 = T.danger, BackgroundTransparency = 0.85, TextColor3 = T.danger })
 end)
 close_btn.MouseLeave:Connect(function()
-    U.tween(close_btn, 0.12, { BackgroundTransparency = 1, TextColor3 = T.ink_faint })
+    U.tween(close_btn, 0.12, { BackgroundTransparency = 1, TextColor3 = T.ink_dim })
 end)
 close_btn.MouseButton1Click:Connect(function()
     win.Visible = false

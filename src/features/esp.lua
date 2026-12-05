@@ -40,7 +40,7 @@ function feature.clear_all()
 end
 
 local function accent_for(player)
-    if S.lp.Team and player.Team and player.Team == S.lp.Team then
+    if S.same_team(player, S.lp) then
         return C.team
     end
     return T.sodium
@@ -207,7 +207,7 @@ function feature.update()
             local root = character and character:FindFirstChild("HumanoidRootPart")
             local head = character and character:FindFirstChild("Head")
             local alive = humanoid and root and head and humanoid.Health > 0
-            local team_ok = not cfg.team or not player.Team or player.Team ~= S.lp.Team
+            local team_ok = not cfg.team or not S.same_team(player, S.lp)
 
             if cfg.enabled and alive and team_ok then
                 local entry = store[player]
