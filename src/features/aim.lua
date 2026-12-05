@@ -308,7 +308,7 @@ NF.ui.tab("aim", NF.G.aim, "aim", "aimbot", "camera lock · silent · trigger", 
     end)
 
     kit.cycler(page, "aim mode", { "camera", "mouse" }, 1, function(v) cfg.aim_mode = v end)
-    kit.toggle(page, "hold key to aim", cfg.aim_hold, function(v) cfg.aim_hold = v end)
+    kit.toggle(page, "hold e to aim", cfg.aim_hold, function(v) cfg.aim_hold = v end)
     kit.cycler(page, "hit part", { "head", "torso", "root" }, 1, function(v) cfg.aim_part = v end)
     kit.slider(page, "fov", 20, 500, cfg.aim_fov, 0, " px", function(v) cfg.aim_fov = v end)
     kit.slider(page, "smoothness", 1, 40, cfg.aim_smooth, 0, "", function(v) cfg.aim_smooth = v end)

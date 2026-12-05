@@ -224,10 +224,10 @@ function kit.cycler(parent, text, options, index, changed)
     local left = U.new("TextButton", {
         Size = UDim2.fromOffset(22, 22),
         BackgroundTransparency = 1,
-        Text = "◀",
+        Text = "<",
         TextColor3 = T.ink_faint,
-        TextSize = 9,
-        Font = F.sans,
+        TextSize = 12,
+        Font = F.mono,
         AutoButtonColor = false,
     }, box)
 
@@ -235,10 +235,10 @@ function kit.cycler(parent, text, options, index, changed)
         Size = UDim2.fromOffset(22, 22),
         Position = UDim2.new(1, -22, 0, 0),
         BackgroundTransparency = 1,
-        Text = "▶",
+        Text = ">",
         TextColor3 = T.ink_faint,
-        TextSize = 9,
-        Font = F.sans,
+        TextSize = 12,
+        Font = F.mono,
         AutoButtonColor = false,
     }, box)
 

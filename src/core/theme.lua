@@ -34,17 +34,19 @@ NF.D = {
     win_w    = 620,
     win_h    = 432,
     header_h = 46,
-    rail_w   = 66,
+    rail_w   = 70,
     footer_h = 26,
 }
 
+-- rail marks stay ascii: roblox fonts drop geometric unicode into tofu,
+-- which left the whole tab rail invisible in game.
 NF.G = {
-    aim  = "◎",
-    vis  = "◫",
-    combat = "▣",
-    move = "◈",
-    misc = "≡",
-    close = "✕",
+    aim    = "ai",
+    vis    = "vs",
+    combat = "cb",
+    move   = "mv",
+    misc   = "ms",
+    close  = "x",
 }
 
 NF.C = {

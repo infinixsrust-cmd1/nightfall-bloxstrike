@@ -14,7 +14,7 @@ universe 7633926880
 loadstring(game:HttpGet("https://raw.githubusercontent.com/<owner>/<repo>/main/src/init.lua"))()
 ```
 
-Меню: `Insert` или `RightShift`. Прицел: зажать ПКМ.
+Меню: `Insert` или `RightShift`. Прицел: зажать `E`.
 
 ## Что внутри
 

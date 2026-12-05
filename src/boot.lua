@@ -17,13 +17,13 @@ track(S.UserInputService.InputBegan:Connect(function(input, processed)
     if processed then return end
     if input.KeyCode == Enum.KeyCode.Insert or input.KeyCode == Enum.KeyCode.RightShift then
         NF.ui.win.Visible = not NF.ui.win.Visible
-    elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
+    elseif input.KeyCode == Enum.KeyCode.E then
         NF.features.aim.set_held(true)
     end
 end))
 
 track(S.UserInputService.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton2 then
+    if input.KeyCode == Enum.KeyCode.E then
         NF.features.aim.set_held(false)
     end
 end))

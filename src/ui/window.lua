@@ -61,10 +61,10 @@ U.stroke(mark, T.sodium, 1, 0.35)
 U.new("TextLabel", {
     Size = UDim2.fromScale(1, 1),
     BackgroundTransparency = 1,
-    Text = "◈",
+    Text = "N",
     TextColor3 = T.sodium,
     TextSize = 12,
-    Font = F.med,
+    Font = F.bold,
 }, mark)
 
 U.new("TextLabel", {
@@ -223,7 +223,7 @@ U.new("TextLabel", {
     Size = UDim2.new(0.4, -20, 1, 0),
     Position = UDim2.new(0.6, 0, 0, 0),
     BackgroundTransparency = 1,
-    Text = "insert · ui   rmb · aim",
+    Text = "insert · ui   e · aim",
     TextColor3 = T.ink_faint,
     TextSize = 10,
     Font = F.mono,
@@ -246,8 +246,8 @@ function ui.tab(id, glyph, caption, title, subtitle, build)
     }, rail)
 
     local accent = U.new("Frame", {
-        Size = UDim2.new(0, 2, 0, 24),
-        Position = UDim2.new(0, 0, 0, 16),
+        Size = UDim2.new(0, 2, 0, 26),
+        Position = UDim2.new(0, 0, 0, 15),
         BackgroundColor3 = T.sodium,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
@@ -255,22 +255,22 @@ function ui.tab(id, glyph, caption, title, subtitle, build)
     U.corner(accent, 1)
 
     local icon = U.new("TextLabel", {
-        Size = UDim2.fromOffset(24, 24),
-        Position = UDim2.new(0.5, -12, 0, 10),
+        Size = UDim2.new(1, 0, 0, 16),
+        Position = UDim2.fromOffset(0, 11),
         BackgroundTransparency = 1,
-        Text = glyph,
+        Text = string.upper(glyph),
         TextColor3 = T.ink_faint,
-        TextSize = 16,
-        Font = F.sans,
+        TextSize = 12,
+        Font = F.mono,
     }, holder)
 
     local cap = U.new("TextLabel", {
         Size = UDim2.new(1, 0, 0, 12),
-        Position = UDim2.new(0, 0, 0, 34),
+        Position = UDim2.new(0, 0, 0, 30),
         BackgroundTransparency = 1,
         Text = caption,
         TextColor3 = T.ink_faint,
-        TextSize = 9,
+        TextSize = 8,
         Font = F.mono,
     }, holder)
 
