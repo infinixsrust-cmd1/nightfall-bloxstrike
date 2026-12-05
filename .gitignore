@@ -1,0 +1,19 @@
+# local instructions
+AGENTS.md
+
+# powershell
+*.log
+
+# editor
+.vscode/
+.idea/
+
+# os
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# local build artifacts
+dist/
+*.local.*
+nightfall.json
