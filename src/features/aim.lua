@@ -1,18 +1,18 @@
 -- nightfall :: aim
--- three separate mechanisms, one target resolver:
---   aimbot   rotates the camera (works everywhere, looks legit)
---   silent   rewrites the game's own ray direction when it fires
---   trigger  watches the crosshair and clicks for you
+--   camera  rotates the camera toward the target
+--   mouse   moves the cursor instead, for games that read raw mouse
+-- both are camera-space; silent aim rewrites the game's own ray.
 local NF = getgenv().NF
 local S, T, F, U, kit = NF.S, NF.T, NF.F, NF.util, NF.kit
 
 local cfg = {
     aim_enabled    = false,
+    aim_mode       = "camera",
     aim_hold       = true,
     aim_part       = "head",
-    aim_fov        = 120,
-    aim_smooth     = 14,
-    aim_prediction = 0.14,
+    aim_fov        = 160,
+    aim_smooth     = 10,
+    aim_prediction = 0.12,
     aim_wall       = false,
     aim_team       = true,
 
@@ -25,7 +25,6 @@ local cfg = {
 
     trigger_enabled = false,
     trigger_delay   = 80,
-    trigger_wall    = false,
     trigger_team    = true,
 }
 
@@ -36,6 +35,8 @@ local aim_held = false
 local aim_target, silent_target
 local hooks_installed = false
 local trigger_timer = 0
+local status_label = nil
+local status_acc = 0
 
 -- target resolution -------------------------------------------
 local function part_of(character, kind)
@@ -74,7 +75,7 @@ local function resolve(fov, part_name, wall_check, team_check)
                     local score = (Vector2.new(screen.X, screen.Y) - center).Magnitude
                     if score <= limit and score < best_score then
                         if not wall_check or visible(part) then
-                            best = { player = player, part = part, point = part.Position, screen = screen }
+                            best = { player = player, part = part, point = part.Position }
                             best_score = score
                         end
                     end
@@ -87,9 +88,8 @@ local function resolve(fov, part_name, wall_check, team_check)
 end
 
 local function predicted_point(target)
-    if not target or cfg.aim_prediction <= 0 then
-        return target and target.point
-    end
+    if not target then return nil end
+    if cfg.aim_prediction <= 0 then return target.point end
     return target.point + target.part.AssemblyLinearVelocity * cfg.aim_prediction
 end
 
@@ -122,7 +122,6 @@ local function update_rings()
         aim_ring.Radius = cfg.aim_fov / 2
         aim_ring.Visible = cfg.aim_enabled and not cfg.silent_enabled
     end
-
     if silent_ring then
         silent_ring.Position = center
         silent_ring.Radius = cfg.silent_fov / 2
@@ -130,7 +129,7 @@ local function update_rings()
     end
 end
 
--- firing ------------------------------------------------------
+-- input -------------------------------------------------------
 local function click()
     if S.press and S.release then
         pcall(S.press)
@@ -154,7 +153,6 @@ local function crosshair_hit()
     local model = result.Instance:FindFirstAncestorOfClass("Model")
     local player = model and S.Players:GetPlayerFromCharacter(model)
     if not player or player == S.lp then return nil end
-
     return player
 end
 
@@ -189,35 +187,63 @@ local function install_hooks()
 end
 
 -- runtime -----------------------------------------------------
+local function camera_step(target, dt)
+    local goal = CFrame.lookAt(S.camera.CFrame.Position, predicted_point(target))
+    local alpha = math.clamp(dt * (20 / math.max(cfg.aim_smooth, 1)), 0, 1)
+    S.camera.CFrame = S.camera.CFrame:Lerp(goal, alpha)
+end
+
+local function mouse_step(target)
+    if not S.has_mouse_move then return end
+    local screen = S.camera:WorldToViewportPoint(predicted_point(target))
+    local dx = screen.X - S.viewport.X / 2
+    local dy = screen.Y - S.viewport.Y / 2
+    if math.abs(dx) < 1 and math.abs(dy) < 1 then return end
+    local factor = 0.35 * (10 / math.max(cfg.aim_smooth, 1))
+    pcall(S.mouse_move, dx * factor, dy * factor)
+end
+
+-- the game owns the camera inside its own render step, so a plain
+-- RenderStepped write gets stomped. binding one priority above the camera
+-- puts our rotation last in the frame, after the game finished moving it.
+local camera_bound = false
+
+local function bind_camera()
+    if camera_bound then return end
+    camera_bound = true
+    pcall(function()
+        S.RunService:BindToRenderStep("nf_aim_camera", Enum.RenderPriority.Camera.Value + 1, function(dt)
+            local target = aim_target
+            if not target then return end
+            if cfg.aim_mode == "mouse" then
+                mouse_step(target)
+            else
+                camera_step(target, dt)
+            end
+        end)
+    end)
+end
+
 function feature.update(dt)
     ensure_rings()
     update_rings()
+    bind_camera()
 
-    -- aimbot
     if cfg.aim_enabled and (not cfg.aim_hold or aim_held) then
         aim_target = resolve(cfg.aim_fov, cfg.aim_part, cfg.aim_wall, cfg.aim_team)
-        if aim_target then
-            local goal = CFrame.lookAt(S.camera.CFrame.Position, predicted_point(aim_target))
-            local alpha = math.clamp(dt * (18 / math.max(cfg.aim_smooth, 1)), 0, 1)
-            S.camera.CFrame = S.camera.CFrame:Lerp(goal, alpha)
-        end
     else
         aim_target = nil
     end
 
-    -- silent target cache
     if cfg.silent_enabled then
         silent_target = resolve(cfg.silent_fov, cfg.silent_part, cfg.silent_wall, cfg.silent_team)
-        if silent_target and cfg.silent_chance < 100 then
-            if math.random(100) > cfg.silent_chance then
-                silent_target = nil
-            end
+        if silent_target and cfg.silent_chance < 100 and math.random(100) > cfg.silent_chance then
+            silent_target = nil
         end
     else
         silent_target = nil
     end
 
-    -- triggerbot
     if cfg.trigger_enabled then
         trigger_timer = trigger_timer + dt * 1000
         local victim = crosshair_hit()
@@ -228,6 +254,25 @@ function feature.update(dt)
         end
     else
         trigger_timer = 0
+    end
+
+    -- live readout so a dead aim is visible instead of guessed at
+    status_acc = status_acc + dt
+    if status_label and status_acc >= 0.2 then
+        status_acc = 0
+        local shown = aim_target or silent_target
+        if shown then
+            local distance = (S.camera.CFrame.Position - shown.part.Position).Magnitude
+            status_label.Text = string.format("lock %s · %d m · %s",
+                shown.player.Name, math.floor(distance), cfg.aim_mode)
+            status_label.TextColor3 = T.sodium
+        elseif cfg.aim_enabled then
+            status_label.Text = "armed · no target in fov"
+            status_label.TextColor3 = T.ink_dim
+        else
+            status_label.Text = "idle"
+            status_label.TextColor3 = T.ink_faint
+        end
     end
 end
 
@@ -244,20 +289,28 @@ function feature.install()
 end
 
 function feature.destroy()
+    if camera_bound then
+        pcall(function() S.RunService:UnbindFromRenderStep("nf_aim_camera") end)
+        camera_bound = false
+    end
     if aim_ring then pcall(function() aim_ring:Remove() end); aim_ring = nil end
     if silent_ring then pcall(function() silent_ring:Remove() end); silent_ring = nil end
 end
 
 -- page --------------------------------------------------------
 NF.ui.tab("aim", NF.G.aim, "aim", "aimbot", "camera lock · silent · trigger", function(page)
+    status_label = kit.note(page, "idle")
+    status_label.TextSize = 11
+
     kit.toggle(page, "enable aimbot", cfg.aim_enabled, function(v)
         cfg.aim_enabled = v
         NF.ui.notify(v and "aimbot armed" or "aimbot disarmed", v and T.sodium or T.ink_dim)
     end)
 
+    kit.cycler(page, "aim mode", { "camera", "mouse" }, 1, function(v) cfg.aim_mode = v end)
     kit.toggle(page, "hold key to aim", cfg.aim_hold, function(v) cfg.aim_hold = v end)
     kit.cycler(page, "hit part", { "head", "torso", "root" }, 1, function(v) cfg.aim_part = v end)
-    kit.slider(page, "fov", 20, 400, cfg.aim_fov, 0, " px", function(v) cfg.aim_fov = v end)
+    kit.slider(page, "fov", 20, 500, cfg.aim_fov, 0, " px", function(v) cfg.aim_fov = v end)
     kit.slider(page, "smoothness", 1, 40, cfg.aim_smooth, 0, "", function(v) cfg.aim_smooth = v end)
     kit.slider(page, "prediction", 0, 0.4, cfg.aim_prediction, 2, " s", function(v) cfg.aim_prediction = v end)
     kit.toggle(page, "wall check", cfg.aim_wall, function(v) cfg.aim_wall = v end)

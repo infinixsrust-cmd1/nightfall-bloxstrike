@@ -1,11 +1,12 @@
 -- nightfall :: visuals
--- chams carry the body, a Drawing square carries the outline,
--- a billboard carries identity. each layer can be turned off alone.
+-- chams carry the body, box carries the outline, plate carries identity.
+-- box renders through Drawing when available and through a UIStroke frame
+-- otherwise, so ESP lights up on any executor.
 local NF = getgenv().NF
 local S, T, F, U, kit, C = NF.S, NF.T, NF.F, NF.util, NF.kit, NF.C
 
 local cfg = {
-    enabled  = false,
+    enabled  = true,
     chams    = true,
     box      = true,
     name     = true,
@@ -13,7 +14,7 @@ local cfg = {
     distance = true,
     weapon   = false,
     tracer   = false,
-    team     = true,
+    team     = false,
 }
 
 local feature = { cfg = cfg, name = "visuals" }
@@ -146,6 +147,22 @@ local function build(player)
         tracer.Color = accent_for(player)
         tracer.Visible = false
         entry.tracer = tracer
+    else
+        local frame = Instance.new("Frame")
+        frame.BackgroundTransparency = 1
+        frame.BorderSizePixel = 0
+        frame.Visible = false
+        frame.ZIndex = 4
+        frame.Parent = NF.ui.root
+
+        local outline = Instance.new("UIStroke")
+        outline.Thickness = 1
+        outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        outline.Color = accent_for(player)
+        outline.Parent = frame
+
+        entry.box_ui = frame
+        entry.box_stroke = outline
     end
 
     store[player] = entry
@@ -153,33 +170,33 @@ local function build(player)
 end
 
 local function update_box(entry, head, root, color)
-    if not entry.box then return end
-    if not cfg.box then
-        entry.box.Visible = false
-        return
-    end
-
     local top_point = head.Position + Vector3.new(0, 0.55, 0)
     local foot_point = root.Position - Vector3.new(0, 2.9, 0)
     local top = S.camera:WorldToViewportPoint(top_point)
     local bottom = S.camera:WorldToViewportPoint(foot_point)
 
-    if top.Z <= 0 or bottom.Z <= 0 then
-        entry.box.Visible = false
-        return
-    end
-
-    local height = math.abs(bottom.Y - top.Y)
-    if height < 6 then
-        entry.box.Visible = false
-        return
-    end
-
+    local valid = top.Z > 0 and bottom.Z > 0 and math.abs(bottom.Y - top.Y) >= 6
+    local height = valid and math.abs(bottom.Y - top.Y) or 0
     local width = height * 0.52
-    entry.box.Size = Vector2.new(width, height)
-    entry.box.Position = Vector2.new(top.X - width / 2, top.Y)
-    entry.box.Color = color
-    entry.box.Visible = true
+    local x = top.X - width / 2
+
+    if entry.box then
+        entry.box.Visible = cfg.box and valid
+        if valid then
+            entry.box.Size = Vector2.new(width, height)
+            entry.box.Position = Vector2.new(x, top.Y)
+            entry.box.Color = color
+        end
+    end
+
+    if entry.box_ui then
+        entry.box_ui.Visible = cfg.box and valid
+        if valid then
+            entry.box_ui.Position = UDim2.fromOffset(math.floor(x), math.floor(top.Y))
+            entry.box_ui.Size = UDim2.fromOffset(math.floor(width), math.floor(height))
+            entry.box_stroke.Color = color
+        end
+    end
 end
 
 function feature.update()
@@ -213,8 +230,7 @@ function feature.update()
 
                     if cfg.weapon then
                         local tool = character:FindFirstChildOfClass("Tool")
-                        entry.weapon.Text = tool and tool.Name or "—"
-                        entry.weapon.Position = UDim2.new(0, 0, 0, 14)
+                        entry.weapon.Text = tool and tool.Name or "-"
                     end
 
                     local pct = math.clamp(humanoid.Health / math.max(humanoid.MaxHealth, 1), 0, 1)
@@ -278,7 +294,7 @@ NF.ui.tab("vis", NF.G.vis, "visual", "visuals", "chams · box · identity", func
     kit.toggle(page, "include teammates", cfg.team, function(v) cfg.team = v end)
 
     if not S.has_drawing then
-        kit.note(page, "box + tracer need a Drawing-capable executor")
+        kit.note(page, "no Drawing · box falls back to ui stroke")
     end
 end)
 

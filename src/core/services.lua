@@ -41,6 +41,10 @@ S.press = mouse1press
 S.release = mouse1release
 S.has_click = (typeof(mouse1click) == "function")
 
+-- relative cursor move, used by the mouse aim mode
+S.mouse_move = mousemoverel
+S.has_mouse_move = (typeof(mousemoverel) == "function")
+
 -- keep camera handle live across respawns
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
     if workspace.CurrentCamera then
