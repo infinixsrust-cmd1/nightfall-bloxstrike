@@ -1,4 +1,4 @@
-﻿--[[
+--[[
     NIGHTFALL В· loader
     target: bloxstrike (place 114234929420007 В· universe 7633926880)
 
