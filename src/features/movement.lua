@@ -97,7 +97,7 @@ function feature.stop()
 end
 
 -- page --------------------------------------------------------
-NF.ui.tab("mov", NF.G.move, "motion", "movement", "locomotion overrides", function(page)
+NF.ui.tab("mov", NF.G.move, "movement", "movement", "locomotion overrides", function(page)
     kit.toggle(page, "walk speed", cfg.walk, function(v) cfg.walk = v end)
     kit.slider(page, "speed value", 16, 200, cfg.speed, 0, "", function(v) cfg.speed = v end)
 

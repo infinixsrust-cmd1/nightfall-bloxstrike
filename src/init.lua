@@ -138,7 +138,7 @@ if BASE:find("__NF_") then
 end
 
 local NF = {
-    version = "1.4.0",
+    version = "1.5.0",
     game = "bloxstrike",
     place = 114234929420007,
     base = BASE,

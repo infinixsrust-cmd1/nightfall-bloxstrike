@@ -15,10 +15,13 @@ local cfg = {
     weapon   = false,
     tracer   = false,
     team     = false,
+    killfx   = true,
 }
 
 local feature = { cfg = cfg, name = "visuals" }
 local store = {}
+local last_position = {}
+local alive_cache = {}
 
 local function clear(player)
     local entry = store[player]
@@ -169,6 +172,77 @@ local function build(player)
     return entry
 end
 
+-- kill effect -------------------------------------------------
+-- a ring blooms where the body dropped and the name lifts off it.
+local function spawn_killfx(position, name)
+    if not cfg.killfx or not position then return end
+
+    if S.has_drawing then
+        local ok, circle = pcall(function() return Drawing.new("Circle") end)
+        local ok_text, label = pcall(function() return Drawing.new("Text") end)
+        if not ok or not ok_text then return end
+
+        circle.Thickness = 2
+        circle.NumSides = 48
+        circle.Filled = false
+        circle.Color = T.sodium
+
+        label.Text = "eliminated " .. name
+        label.Size = 13
+        label.Center = true
+        label.Outline = true
+        label.OutlineColor = T.void
+        label.Color = T.sodium
+
+        task.spawn(function()
+            local life = 0.65
+            local t = 0
+            while t < life do
+                local step = task.wait(0.016)
+                t = t + step
+                local pct = math.clamp(t / life, 0, 1)
+                local alpha = 1 - pct
+                local screen, on = S.camera:WorldToViewportPoint(position)
+                pcall(function()
+                    circle.Position = Vector2.new(screen.X, screen.Y)
+                    circle.Radius = 10 + 78 * pct
+                    circle.Transparency = alpha
+                    circle.Visible = on
+                    label.Position = Vector2.new(screen.X, screen.Y - 26 - 34 * pct)
+                    label.Transparency = alpha
+                    label.Visible = on
+                end)
+            end
+            pcall(function() circle:Remove() end)
+            pcall(function() label:Remove() end)
+        end)
+        return
+    end
+
+    local screen, on = S.camera:WorldToViewportPoint(position)
+    if not on then return end
+
+    local label = U.new("TextLabel", {
+        Size = UDim2.fromOffset(160, 16),
+        Position = UDim2.fromOffset(math.floor(screen.X - 80), math.floor(screen.Y - 30)),
+        BackgroundTransparency = 1,
+        Text = "eliminated " .. name,
+        TextColor3 = T.sodium,
+        TextSize = 12,
+        Font = F.mono,
+        ZIndex = 20,
+    }, NF.ui.root)
+
+    task.spawn(function()
+        U.tween(label, 0.6, {
+            Position = label.Position - UDim2.fromOffset(0, 34),
+            TextTransparency = 1,
+        })
+        task.wait(0.7)
+        label:Destroy()
+    end)
+end
+
 local function update_box(entry, head, root, color)
     local top_point = head.Position + Vector3.new(0, 0.55, 0)
     local foot_point = root.Position - Vector3.new(0, 2.9, 0)
@@ -209,6 +283,15 @@ function feature.update()
             local alive = humanoid and root and head and humanoid.Health > 0
             local team_ok = not cfg.team or not S.same_team(player, S.lp)
 
+            -- deaths are tracked even with esp off, so the effect never depends
+            -- on the boxes being on.
+            if alive then
+                last_position[player] = root.Position
+            elseif alive_cache[player] and last_position[player] then
+                spawn_killfx(last_position[player], player.Name)
+            end
+            alive_cache[player] = alive
+
             if cfg.enabled and alive and team_ok then
                 local entry = store[player]
                 if not entry or entry._char ~= character or not entry.highlight.Parent then
@@ -218,6 +301,7 @@ function feature.update()
 
                 if entry then
                     local color = accent_for(player)
+                    entry._last = root.Position
 
                     entry.highlight.Enabled = cfg.chams
                     entry.highlight.FillColor = color
@@ -272,7 +356,7 @@ function feature.count()
 end
 
 -- page --------------------------------------------------------
-NF.ui.tab("vis", NF.G.vis, "visual", "visuals", "chams · box · identity", function(page)
+NF.ui.tab("vis", NF.G.vis, "visual", "visual", "chams · box · identity · kill effect", function(page)
     kit.toggle(page, "enable esp", cfg.enabled, function(v)
         cfg.enabled = v
         if not v then feature.clear_all() end
@@ -289,6 +373,7 @@ NF.ui.tab("vis", NF.G.vis, "visual", "visuals", "chams · box · identity", func
     kit.toggle(page, "distance", cfg.distance, function(v) cfg.distance = v end)
     kit.toggle(page, "weapon", cfg.weapon, function(v) cfg.weapon = v end)
     kit.toggle(page, "tracer", cfg.tracer, function(v) cfg.tracer = v end)
+    kit.toggle(page, "kill effect", cfg.killfx, function(v) cfg.killfx = v end)
 
     kit.spacer(page, 2)
     kit.section(page, "filters")

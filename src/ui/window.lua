@@ -237,8 +237,8 @@ local active_id = nil
 function ui.tab(id, glyph, caption, title, subtitle, build)
     page_order = page_order + 1
 
-    local label = string.upper(glyph or "") .. "  " .. caption
-    local width = math.max(58, math.floor(#label * 6.2) + 22)
+    local label = caption
+    local width = math.max(54, math.floor(#label * 6.4) + 24)
 
     local holder = U.new("Frame", {
         Size = UDim2.fromOffset(width, TABS_H - 8),

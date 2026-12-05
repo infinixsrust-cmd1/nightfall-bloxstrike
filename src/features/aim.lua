@@ -7,12 +7,13 @@ local S, T, F, U, kit = NF.S, NF.T, NF.F, NF.util, NF.kit
 
 local cfg = {
     aim_enabled    = false,
-    aim_mode       = "camera",
+    aim_mode       = NF.S.has_mouse_move and "mouse" or "camera",
     aim_hold       = true,
     aim_part       = "head",
     aim_fov        = 160,
     aim_smooth     = 10,
-    aim_prediction = 0.12,
+    aim_prediction = 0.10,
+    aim_offset     = 0,
     aim_wall       = false,
     aim_team       = true,
 
@@ -91,8 +92,15 @@ end
 
 local function predicted_point(target)
     if not target then return nil end
-    if cfg.aim_prediction <= 0 then return target.point end
-    return target.point + target.part.AssemblyLinearVelocity * cfg.aim_prediction
+
+    local velocity = target.part.AssemblyLinearVelocity
+    local lead = Vector3.new(velocity.X, 0, velocity.Z) * cfg.aim_prediction
+
+    -- vertical lead is halved and clamped: a full jump would otherwise pull
+    -- the crosshair into the sky, which is exactly what overshoot looks like.
+    local rise = math.clamp(velocity.Y * cfg.aim_prediction * 0.5, -1.2, 1.2)
+
+    return target.point + lead + Vector3.new(0, rise + cfg.aim_offset, 0)
 end
 
 -- rings -------------------------------------------------------
@@ -359,12 +367,13 @@ NF.ui.tab("aim", NF.G.aim, "aim", "aimbot", "camera lock · silent · trigger", 
         NF.ui.notify(v and "aimbot armed" or "aimbot disarmed", v and T.sodium or T.ink_dim)
     end)
 
-    kit.cycler(page, "aim mode", { "camera", "mouse" }, 1, function(v) cfg.aim_mode = v end)
+    kit.cycler(page, "aim mode", { "camera", "mouse" }, cfg.aim_mode == "mouse" and 2 or 1, function(v) cfg.aim_mode = v end)
     kit.toggle(page, "hold e to aim", cfg.aim_hold, function(v) cfg.aim_hold = v end)
     kit.cycler(page, "hit part", { "head", "torso", "root" }, 1, function(v) cfg.aim_part = v end)
     kit.slider(page, "fov", 20, 500, cfg.aim_fov, 0, " px", function(v) cfg.aim_fov = v end)
     kit.slider(page, "smoothness", 1, 40, cfg.aim_smooth, 0, "", function(v) cfg.aim_smooth = v end)
     kit.slider(page, "prediction", 0, 0.4, cfg.aim_prediction, 2, " s", function(v) cfg.aim_prediction = v end)
+    kit.slider(page, "vertical offset", -2, 2, cfg.aim_offset, 1, " st", function(v) cfg.aim_offset = v end)
     kit.toggle(page, "wall check", cfg.aim_wall, function(v) cfg.aim_wall = v end)
     kit.toggle(page, "team check", cfg.aim_team, function(v) cfg.aim_team = v end)
 

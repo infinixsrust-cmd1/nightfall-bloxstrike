@@ -94,7 +94,7 @@ function feature.restore()
     restore_hitboxes()
 end
 
-NF.ui.tab("combat", NF.G.combat, "fight", "combat", "recoil · hitbox", function(page)
+NF.ui.tab("combat", NF.G.combat, "combat", "combat", "recoil · hitbox", function(page)
     kit.toggle(page, "no recoil", cfg.norecoil, function(v)
         cfg.norecoil = v
         if not v then last_cframe = nil end
