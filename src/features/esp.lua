@@ -248,7 +248,8 @@ function feature.update()
                     if entry.tracer then
                         if cfg.tracer then
                             local screen, on_screen = S.camera:WorldToViewportPoint(root.Position)
-                            entry.tracer.From = Vector2.new(S.viewport.X / 2, S.viewport.Y)
+                            local viewport = S.camera.ViewportSize
+                            entry.tracer.From = Vector2.new(viewport.X / 2, viewport.Y)
                             entry.tracer.To = Vector2.new(screen.X, screen.Y)
                             entry.tracer.Color = color
                             entry.tracer.Visible = on_screen and screen.Z > 0

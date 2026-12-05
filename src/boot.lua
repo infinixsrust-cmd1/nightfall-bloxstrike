@@ -13,8 +13,9 @@ NF.ui.set_status("live", T.good)
 NF.features.aim.install()
 
 -- keys --------------------------------------------------------
-track(S.UserInputService.InputBegan:Connect(function(input, processed)
-    if processed then return end
+-- e must be read even when the game marks it processed, otherwise a
+-- key the game also binds (interact) never reaches us.
+track(S.UserInputService.InputBegan:Connect(function(input)
     if input.KeyCode == Enum.KeyCode.Insert or input.KeyCode == Enum.KeyCode.RightShift then
         NF.ui.win.Visible = not NF.ui.win.Visible
     elseif input.KeyCode == Enum.KeyCode.E then

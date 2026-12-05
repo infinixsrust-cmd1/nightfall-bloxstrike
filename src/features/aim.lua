@@ -58,7 +58,8 @@ local function visible(part)
 end
 
 local function resolve(fov, part_name, wall_check, team_check)
-    local center = Vector2.new(S.viewport.X / 2, S.viewport.Y / 2)
+    local viewport = S.camera.ViewportSize
+    local center = Vector2.new(viewport.X / 2, viewport.Y / 2)
     local limit = fov / 2
     local best, best_score = nil, math.huge
 
@@ -115,7 +116,8 @@ local function ensure_rings()
 end
 
 local function update_rings()
-    local center = Vector2.new(S.viewport.X / 2, S.viewport.Y / 2)
+    local viewport = S.camera.ViewportSize
+    local center = Vector2.new(viewport.X / 2, viewport.Y / 2)
 
     if aim_ring then
         aim_ring.Position = center
@@ -143,7 +145,8 @@ local function click()
 end
 
 local function crosshair_hit()
-    local ray = S.camera:ScreenPointToRay(S.viewport.X / 2, S.viewport.Y / 2)
+    local viewport = S.camera.ViewportSize
+    local ray = S.camera:ScreenPointToRay(viewport.X / 2, viewport.Y / 2)
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = { S.lp.Character }
@@ -196,8 +199,9 @@ end
 local function mouse_step(target)
     if not S.has_mouse_move then return end
     local screen = S.camera:WorldToViewportPoint(predicted_point(target))
-    local dx = screen.X - S.viewport.X / 2
-    local dy = screen.Y - S.viewport.Y / 2
+    local viewport = S.camera.ViewportSize
+    local dx = screen.X - viewport.X / 2
+    local dy = screen.Y - viewport.Y / 2
     if math.abs(dx) < 1 and math.abs(dy) < 1 then return end
     local factor = 0.35 * (10 / math.max(cfg.aim_smooth, 1))
     pcall(S.mouse_move, dx * factor, dy * factor)
@@ -207,6 +211,8 @@ end
 -- RenderStepped write gets stomped. binding one priority above the camera
 -- puts our rotation last in the frame, after the game finished moving it.
 local camera_bound = false
+local camera_misses = 0
+local last_goal_dir = nil
 
 local function bind_camera()
     if camera_bound then return end
@@ -214,12 +220,33 @@ local function bind_camera()
     pcall(function()
         S.RunService:BindToRenderStep("nf_aim_camera", Enum.RenderPriority.Camera.Value + 1, function(dt)
             local target = aim_target
-            if not target then return end
+            if not target then
+                last_goal_dir = nil
+                return
+            end
+
             if cfg.aim_mode == "mouse" then
                 mouse_step(target)
-            else
-                camera_step(target, dt)
+                return
             end
+
+            local desired = (predicted_point(target) - S.camera.CFrame.Position).Unit
+
+            -- some games rewrite the camera after every write. if ours keeps
+            -- getting stomped, fall back to moving the cursor instead.
+            if last_goal_dir then
+                local error_deg = math.deg(math.acos(math.clamp(S.camera.CFrame.LookVector:Dot(last_goal_dir), -1, 1)))
+                camera_misses = error_deg > 4 and camera_misses + 1 or math.max(camera_misses - 1, 0)
+                if camera_misses >= 10 and cfg.aim_mode == "camera" then
+                    cfg.aim_mode = "mouse"
+                    last_goal_dir = nil
+                    NF.ui.notify("camera is locked · switched to mouse aim", T.sodium)
+                    return
+                end
+            end
+
+            camera_step(target, dt)
+            last_goal_dir = desired
         end)
     end)
 end
