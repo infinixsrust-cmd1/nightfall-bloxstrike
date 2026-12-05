@@ -78,6 +78,8 @@ track(S.RunService.Heartbeat:Connect(function(dt)
         end)
         if ok and type(value) == "number" then ping = math.floor(value) end
 
+        if NF.features.guard then NF.features.guard.panic() end
+
         local targets = NF.features.esp.count()
         if targets == 0 and NF.features.aim.target() then targets = 1 end
 

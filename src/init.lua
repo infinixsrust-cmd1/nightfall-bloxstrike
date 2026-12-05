@@ -22,6 +22,7 @@ local MODULES = {
     "features/combat.lua",
     "features/movement.lua",
     "features/misc.lua",
+    "features/guard.lua",
     "boot.lua",
 }
 
@@ -137,7 +138,7 @@ if BASE:find("__NF_") then
 end
 
 local NF = {
-    version = "1.3.0",
+    version = "1.4.0",
     game = "bloxstrike",
     place = 114234929420007,
     base = BASE,

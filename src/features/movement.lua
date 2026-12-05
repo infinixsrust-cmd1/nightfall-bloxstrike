@@ -53,7 +53,9 @@ local function start_fly()
         if S.UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then move = move - Vector3.yAxis end
 
         if move.Magnitude > 0 then move = move.Unit end
-        body.Velocity = move * cfg.fly_speed
+        local guard = NF.features.guard
+        local ceiling = guard and guard.max_speed() or math.huge
+        body.Velocity = move * math.min(cfg.fly_speed, ceiling)
         gyro.CFrame = S.camera.CFrame
     end)
 end
@@ -64,8 +66,14 @@ function feature.update()
     local humanoid = character:FindFirstChildOfClass("Humanoid")
     if not humanoid then return end
 
-    if cfg.walk and humanoid.WalkSpeed ~= cfg.speed then
-        humanoid.WalkSpeed = cfg.speed
+    local guard = NF.features.guard
+    local ceiling = guard and guard.max_speed() or math.huge
+
+    if cfg.walk then
+        local target_speed = math.min(cfg.speed, ceiling)
+        if humanoid.WalkSpeed ~= target_speed then
+            humanoid.WalkSpeed = target_speed
+        end
     end
 
     if cfg.jump then

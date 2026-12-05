@@ -46,6 +46,7 @@ NF.G = {
     combat = "cb",
     move   = "mv",
     misc   = "ms",
+    guard  = "gh",
     close  = "x",
 }
 

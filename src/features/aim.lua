@@ -192,7 +192,18 @@ end
 
 -- runtime -----------------------------------------------------
 local function camera_step(target, dt)
+    local guard = NF.features.guard
+    if guard then
+        guard.track(target)
+        if guard.armed() == 0 then return end
+    end
+
     local goal = CFrame.lookAt(S.camera.CFrame.Position, predicted_point(target))
+    if guard then
+        local yaw, pitch = guard.offset(dt)
+        goal = goal * CFrame.Angles(pitch, yaw, 0)
+    end
+
     local alpha = math.clamp(dt * (20 / math.max(cfg.aim_smooth, 1)), 0, 1)
     S.camera.CFrame = S.camera.CFrame:Lerp(goal, alpha)
 end
@@ -276,7 +287,9 @@ function feature.update(dt)
         trigger_timer = trigger_timer + dt * 1000
         local victim = crosshair_hit()
         local team_ok = victim and (not cfg.trigger_team or not S.same_team(victim, S.lp))
-        if victim and team_ok and trigger_timer >= cfg.trigger_delay then
+        local guard = NF.features.guard
+        local wait = cfg.trigger_delay + (guard and math.random(0, 45) or 0)
+        if victim and team_ok and trigger_timer >= wait then
             trigger_timer = 0
             task.spawn(click)
         end
