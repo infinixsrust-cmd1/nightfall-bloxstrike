@@ -259,7 +259,7 @@ function ui.tab(id, glyph, caption, title, subtitle, build)
         Position = UDim2.fromOffset(0, 11),
         BackgroundTransparency = 1,
         Text = string.upper(glyph),
-        TextColor3 = T.ink_faint,
+        TextColor3 = T.ink_dim,
         TextSize = 12,
         Font = F.mono,
     }, holder)

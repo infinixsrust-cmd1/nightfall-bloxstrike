@@ -99,18 +99,18 @@ local function ensure_rings()
     if not S.has_drawing then return end
     if not aim_ring then
         aim_ring = Drawing.new("Circle")
-        aim_ring.Thickness = 1
+        aim_ring.Thickness = 2
         aim_ring.NumSides = 72
         aim_ring.Filled = false
-        aim_ring.Transparency = 0.55
+        aim_ring.Transparency = 0.85
         aim_ring.Color = T.sodium
     end
     if not silent_ring then
         silent_ring = Drawing.new("Circle")
-        silent_ring.Thickness = 1
+        silent_ring.Thickness = 2
         silent_ring.NumSides = 72
         silent_ring.Filled = false
-        silent_ring.Transparency = 0.3
+        silent_ring.Transparency = 0.5
         silent_ring.Color = T.line
     end
 end
