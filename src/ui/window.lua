@@ -20,7 +20,7 @@ pcall(S.protect, root)
 local win = U.new("Frame", {
     Name = "window",
     Size = UDim2.fromOffset(D.win_w, D.win_h),
-    Position = UDim2.new(0.5, -D.win_w / 2, 0.5, -D.win_h / 2),
+    Position = UDim2.fromOffset(160, 130),
     BackgroundColor3 = T.panel,
     BorderSizePixel = 0,
     ClipsDescendants = true,
