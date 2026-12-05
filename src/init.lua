@@ -5,8 +5,8 @@
     usage:
         loadstring(game:HttpGet("https://raw.githubusercontent.com/infinixsrust-cmd1/nightfall-bloxstrike/main/src/init.lua"))()
 
-    every module below is fetched separately, so patches ship without
-    touching the rest. publish.ps1 rewrites the two repo tokens.
+    the loader paints its own boot panel, so a dead load is visible
+    on screen instead of buried in a console nobody opens.
 --]]
 
 local BASE = "https://raw.githubusercontent.com/infinixsrust-cmd1/nightfall-bloxstrike/main/src/"
@@ -27,58 +27,101 @@ local MODULES = {
 
 local genv = (typeof(getgenv) == "function" and getgenv()) or _G
 
--- errors land on screen, not in a console nobody opens
-local function report(msg)
+local function host_gui()
+    local parent = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+    if typeof(gethui) == "function" then
+        local ok, folder = pcall(gethui)
+        if ok and folder then parent = folder end
+    end
+    return parent
+end
+
+-- boot panel --------------------------------------------------
+local boot = { lines = 0 }
+
+local function boot_panel(text, color)
     pcall(function()
-        local services = game:GetService("CoreGui")
-        local gui = Instance.new("ScreenGui")
-        gui.Name = "nightfall_error"
-        gui.ResetOnSpawn = false
-        gui.IgnoreGuiInset = true
-        gui.DisplayOrder = 2147483647
-        local ok = pcall(function() gui.Parent = gethui and gethui() or services end)
-        if not ok then gui.Parent = services end
+        if not boot.gui then
+            local gui = Instance.new("ScreenGui")
+            gui.Name = "nightfall_boot"
+            gui.ResetOnSpawn = false
+            gui.IgnoreGuiInset = true
+            gui.DisplayOrder = 2147483647
+            gui.Parent = host_gui()
 
-        local box = Instance.new("Frame")
-        box.Size = UDim2.new(0, 560, 0, 0)
-        box.AutomaticSize = Enum.AutomaticSize.Y
-        box.Position = UDim2.new(0.5, -280, 0, 24)
-        box.BackgroundColor3 = Color3.fromRGB(18, 22, 28)
-        box.BorderSizePixel = 0
-        box.Parent = gui
+            local frame = Instance.new("Frame")
+            frame.Size = UDim2.new(0, 460, 0, 0)
+            frame.AutomaticSize = Enum.AutomaticSize.Y
+            frame.Position = UDim2.new(0.5, -230, 0, 18)
+            frame.BackgroundColor3 = Color3.fromRGB(10, 13, 17)
+            frame.BorderSizePixel = 0
+            frame.Parent = gui
 
-        local stroke = Instance.new("UIStroke")
-        stroke.Color = Color3.fromRGB(255, 92, 108)
-        stroke.Thickness = 1
-        stroke.Parent = box
+            local stroke = Instance.new("UIStroke")
+            stroke.Color = Color3.fromRGB(232, 212, 77)
+            stroke.Thickness = 1
+            stroke.Parent = frame
 
-        local pad = Instance.new("UIPadding")
-        pad.PaddingLeft = UDim.new(0, 12)
-        pad.PaddingRight = UDim.new(0, 12)
-        pad.PaddingTop = UDim.new(0, 10)
-        pad.PaddingBottom = UDim.new(0, 10)
-        pad.Parent = box
+            local pad = Instance.new("UIPadding")
+            pad.PaddingLeft = UDim.new(0, 12)
+            pad.PaddingRight = UDim.new(0, 12)
+            pad.PaddingTop = UDim.new(0, 8)
+            pad.PaddingBottom = UDim.new(0, 8)
+            pad.Parent = frame
+
+            local list = Instance.new("UIListLayout")
+            list.Padding = UDim.new(0, 2)
+            list.SortOrder = Enum.SortOrder.LayoutOrder
+            list.Parent = frame
+
+            boot.gui = gui
+            boot.frame = frame
+        end
+
+        boot.lines = boot.lines + 1
 
         local label = Instance.new("TextLabel")
-        label.Size = UDim2.new(1, 0, 0, 0)
-        label.AutomaticSize = Enum.AutomaticSize.Y
+        label.Size = UDim2.new(1, 0, 0, 13)
         label.BackgroundTransparency = 1
-        label.Text = "nightfall · " .. tostring(msg)
-        label.TextColor3 = Color3.fromRGB(255, 150, 160)
+        label.Text = text
+        label.TextColor3 = color or Color3.fromRGB(150, 162, 175)
         label.TextSize = 12
         label.Font = Enum.Font.Code
-        label.TextWrapped = true
         label.TextXAlignment = Enum.TextXAlignment.Left
-        label.TextYAlignment = Enum.TextYAlignment.Top
-        label.Parent = box
+        label.LayoutOrder = boot.lines
+        label.Parent = boot.frame
     end)
+end
+
+local function boot_close(delay)
+    task.delay(delay or 0, function()
+        pcall(function()
+            if boot.gui then
+                local tween = game:GetService("TweenService")
+                tween:Create(boot.frame, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+                for _, child in ipairs(boot.frame:GetChildren()) do
+                    if child:IsA("TextLabel") then
+                        tween:Create(child, TweenInfo.new(0.35), { TextTransparency = 1 }):Play()
+                    end
+                end
+                task.wait(0.4)
+                boot.gui:Destroy()
+                boot.gui = nil
+            end
+        end)
+    end)
+end
+
+local function report(msg)
+    boot_panel("FAIL  " .. tostring(msg), Color3.fromRGB(255, 120, 130))
     error("nightfall: " .. tostring(msg), 0)
 end
 
--- orphaned gui from an earlier build that never cleaned up
+-- clean slate -------------------------------------------------
 pcall(function()
-    for _, name in ipairs({ "nightfall", "nightfall_error" }) do
-        for _, host in ipairs({ game:GetService("CoreGui"), game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui") }) do
+    local player_gui = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+    for _, name in ipairs({ "nightfall", "nightfall_error", "nightfall_boot" }) do
+        for _, host in ipairs({ game:GetService("CoreGui"), player_gui }) do
             local found = host and host:FindFirstChild(name)
             if found then found:Destroy() end
         end
@@ -90,11 +133,11 @@ if genv.NF and genv.NF.destroy then
 end
 
 if BASE:find("__NF_") then
-    report("repo tokens not set - run publish.ps1 first")
+    report("repo tokens not set")
 end
 
 local NF = {
-    version = "1.1.0",
+    version = "1.2.0",
     game = "bloxstrike",
     place = 114234929420007,
     base = BASE,
@@ -106,6 +149,13 @@ local NF = {
 
 genv.NF = NF
 
+-- environment line so the first screenshot already answers questions
+boot_panel("[nightfall " .. NF.version .. "]", NF and Color3.fromRGB(232, 212, 77))
+boot_panel("executor  " .. tostring((typeof(identifyexecutor) == "function" and identifyexecutor()) or "unknown"))
+boot_panel("drawing   " .. tostring(typeof(Drawing) ~= "nil") ..
+    "   hooks " .. tostring(typeof(hookmetamethod) == "function") ..
+    "   files " .. tostring(typeof(writefile) == "function"))
+
 local function fetch(path)
     local ok, body = pcall(game.HttpGet, game, BASE .. path)
     if not ok or type(body) ~= "string" or #body == 0 then
@@ -116,17 +166,25 @@ end
 
 for _, path in ipairs(MODULES) do
     local body = fetch(path)
+    boot_panel("ok    " .. path)
 
     local chunk, compile_err = loadstring(body, "nightfall:" .. path)
     if not chunk then
-        report("compile failed -> " .. path .. "\n" .. tostring(compile_err))
+        report("compile failed -> " .. path .. " :: " .. tostring(compile_err))
     end
 
     local ok, run_err = pcall(chunk)
     if not ok then
-        report("runtime failed -> " .. path .. "\n" .. tostring(run_err))
+        report("runtime failed -> " .. path .. " :: " .. tostring(run_err))
     end
 end
+
+if NF.ui.root and not NF.ui.root.Parent then
+    NF.ui.root.Parent = host_gui()
+end
+
+boot_panel("ready   menu on Insert · aim on E", Color3.fromRGB(118, 226, 158))
+boot_close(4)
 
 if NF.ui.notify then
     NF.ui.notify("nightfall " .. NF.version .. " · " .. NF.game, NF.T.sodium)
